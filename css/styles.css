@@ -629,6 +629,21 @@ body.panel-open #edge-handle { display: none; }
 #mini-time #ui-bar-no:empty { display: none; }
 body.playing:not(.panel-open) #mini-time { opacity: 0; }
 
+/* Keep the optional hand guide discoverable before the settings panel is opened. */
+#btn-3d-hands {
+  position: fixed; top: max(8px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right)); z-index: 42;
+  min-height: 44px; padding: 0 14px; border: 1px solid #86b2f0; border-radius: 10px;
+  color: #f2f7ff; background: #1f3755; font: 650 13px/1 system-ui, sans-serif;
+  cursor: pointer; touch-action: manipulation;
+}
+#btn-3d-hands[aria-pressed="true"] { background: #c8e1ff; color: #142c47; }
+#btn-3d-hands:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+body.panel-open #btn-3d-hands { display: none; }
+@media (max-width: 520px) {
+  #mini-time { left: max(10px, env(safe-area-inset-left)); transform: none; }
+}
+
 /* Hair-thin progress line at the very top */
 #mini-progress { position: fixed; z-index: 41; left: 0; right: 0; top: 0; height: 2px; pointer-events: none; }
 #mini-progress i { display: block; height: 100%; width: 0; background: #ff4d6d; opacity: 0.85; }
@@ -726,6 +741,68 @@ body.panel-open #side-panel { transform: none; }
   opacity: 0; transition: opacity 0.18s ease;
 }
 #gesture-hud.show { opacity: 1; }
+
+/* Optional hand close-up. Keep the regular keyboard available for touch input. */
+#hand-preview {
+  position: relative;
+  flex: 0 0 clamp(116px, 34dvh, 230px);
+  min-height: 0;
+  background: #141b25;
+  border-top: 1px solid #344254;
+  overflow: hidden;
+}
+body[data-view="split"] #hand-preview { flex-basis: clamp(102px, 29dvh, 178px); }
+#hand-preview[hidden] { display: none; }
+#hand-preview[data-separate="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  pointer-events: none;
+  background: #506074;
+}
+body[data-view] #hand-preview[data-state="loading"],
+body[data-view] #hand-preview[data-state="unavailable"] { flex-basis: 44px; }
+#hand-preview:not([data-state="ready"]) #hand-preview-canvas { visibility: hidden; }
+#hand-preview-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hand-preview-tools {
+  position: absolute;
+  top: 5px;
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+#hand-preview-status { min-width: 0; flex: 1; font-size: 12px; color: #e4eaf3; }
+#hand-preview-angle, #hand-preview-credit { pointer-events: auto; touch-action: manipulation; }
+#hand-preview-angle { min-height: 32px; }
+#hand-preview-credit { color: #bcc9db; font-size: 10px; }
+#hand-preview-labels {
+  position: absolute;
+  inset: auto 0 max(3px, env(safe-area-inset-bottom));
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  padding: 0 max(8px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+#hand-preview-labels:empty { display: none; }
+.hand-preview-note-label {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(11, 16, 24, .88);
+  color: #f3f8ff;
+  font-size: clamp(9px, 1.7vw, 12px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.hand-preview-note-label[data-hand="left"] { border-bottom: 2px solid #6eb3f8; }
+.hand-preview-note-label[data-hand="right"] { border-bottom: 2px solid #91d674; }
 
 /* Printing the score (View → Print): only the sheet music, on white paper */
 @media print {

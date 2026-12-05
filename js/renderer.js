@@ -83,7 +83,7 @@
     resize() {
       const rect = this.canvas.getBoundingClientRect();
       this.width = Math.max(320, Math.round(rect.width));
-      this.height = Math.max(240, Math.round(rect.height));
+      this.height = Math.max(this.handPreviewVisible ? 1 : 240, Math.round(rect.height));
       this.dpr = Math.min(2.5, global.devicePixelRatio || 1);
       this.canvas.width = Math.round(this.width * this.dpr);
       this.canvas.height = Math.round(this.height * this.dpr);
