@@ -1,0 +1,72 @@
+[
+  {
+    "id": "the_voice_tada_koe_hitotsu",
+    "title": "The Voice (Tada Koe Hitotsu)",
+    "file": "songs/the_voice_tada_koe_hitotsu.json",
+    "measures": 84,
+    "notes": 2026
+  },
+  {
+    "id": "night_journey_new_era",
+    "title": "夜幕下的旅途 新生 (Monuum)",
+    "file": "songs/night_journey_new_era.json",
+    "measures": 30,
+    "notes": 764
+  },
+  {
+    "id": "night_journey_weier",
+    "title": "夜幕下的旅途 (緯兒)",
+    "file": "songs/night_journey_weier.json",
+    "measures": 23,
+    "notes": 278
+  },
+  {
+    "id": "line_without_a_hook_mizukukun",
+    "title": "Line Without a Hook (Mizukukun)",
+    "file": "songs/line_without_a_hook_mizukukun.json",
+    "measures": 252,
+    "notes": 1466
+  },
+  {
+    "id": "line_without_a_hook_pianomix",
+    "title": "Line Without a Hook (PianoMix)",
+    "file": "songs/line_without_a_hook_pianomix.json",
+    "measures": 127,
+    "notes": 1364
+  },
+  {
+    "id": "tong_hua",
+    "title": "童話 (Fairy Tale)",
+    "file": "songs/tong_hua.json",
+    "measures": 63,
+    "notes": 1228
+  },
+  {
+    "id": "xiao_xing_yun",
+    "title": "小幸運 (A Little Happiness)",
+    "file": "songs/xiao_xing_yun.json",
+    "measures": 85,
+    "notes": 1635
+  },
+  {
+    "id": "line_without_a_hook_solo",
+    "title": "Line Without a Hook (Piano Solo)",
+    "file": "songs/line_without_a_hook_solo.json",
+    "measures": 126,
+    "notes": 3633
+  },
+  {
+    "id": "jia_bin",
+    "title": "嘉賓 (Guest)",
+    "file": "songs/jia_bin.json",
+    "measures": 100,
+    "notes": 1922
+  },
+  {
+    "id": "na_xie_nian",
+    "title": "那些年 (Those Bygone Years)",
+    "file": "songs/na_xie_nian.json",
+    "measures": 121,
+    "notes": 2657
+  }
+]

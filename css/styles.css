@@ -1,0 +1,739 @@
+/* styles.css — Full-screen iPad Air 4 landscape layout (76% roll / 24% flush keyboard, zero footer) */
+
+:root {
+  --bg: #11141a;
+  --panel: rgba(21, 25, 33, 0.94);
+  --panel-border: rgba(255, 255, 255, 0.13);
+  --text: #eef2f8;
+  --muted: #9aa5b8;
+  --lh: #3b8de8;
+  --rh: #5ec242;
+  --shift: #f4c430;
+  --danger: #ef6666;
+  --btn-bg: rgba(255, 255, 255, 0.08);
+  --btn-hover: rgba(255, 255, 255, 0.15);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+/* Full-viewport stage: canvas takes 100% width and 100% height, keyboard flush against bottom edge */
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+
+#piano-canvas {
+  display: block;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  touch-action: none;
+}
+
+.timeline-row {
+  padding: 0 2px;
+}
+.time-readout {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  min-width: 62px;
+  text-align: right;
+}
+.val-num {
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.muted-tag {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-left: auto;
+}
+.check-row {
+  font-size: 11.5px;
+  color: #cfd6e4;
+  gap: 14px;
+}
+
+/* Apple Segmented Control for Settings Tabs */
+.seg-tabs {
+  display: flex;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  padding: 2px;
+  gap: 2px;
+}
+.seg-tab {
+  flex: 1;
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.seg-tab.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+.seg-group {
+  display: flex;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.seg-group .btn {
+  border-color: transparent;
+  background: transparent;
+  border-radius: 6px;
+}
+.seg-group .btn.btn-active,
+.seg-group .btn.btn-active-lh {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.tab-panel {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 2px;
+}
+.tab-panel.active {
+  display: flex;
+}
+
+/* Song Library Sheet */
+.library-card {
+  max-width: 420px;
+  border-radius: 20px;
+  background: rgba(24, 27, 34, 0.94);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+.library-current {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.song-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 44dvh;
+  overflow-y: auto;
+}
+.song-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+.song-card:hover {
+  background: rgba(255, 255, 255, 0.10);
+}
+.song-card:active {
+  transform: scale(0.99);
+}
+.song-card.active {
+  background: rgba(47, 122, 229, 0.22);
+  border-color: rgba(79, 148, 244, 0.65);
+}
+.song-card-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.song-card-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.song-card-check {
+  font-size: 14px;
+  font-weight: 700;
+  color: #5ca2ff;
+  flex-shrink: 0;
+}
+.library-footer {
+  display: flex;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.song-meta {
+  min-width: 0;
+  flex: 1;
+}
+.song-title {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.song-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.badge-demo {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(244, 196, 48, 0.18);
+  color: #f4c430;
+  font-size: 10px;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.row-nowrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.grow { flex: 1; min-width: 0; }
+
+.btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--btn-bg);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.1;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.btn:hover { background: var(--btn-hover); }
+.btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: #2f7ae5;
+  border-color: #4f94f4;
+  color: #ffffff;
+}
+.btn-primary:hover { background: #3b86f0; }
+.btn-active {
+  background: rgba(94, 194, 66, 0.24);
+  border-color: var(--rh);
+  color: #dff8d8;
+}
+.btn-active-lh {
+  background: rgba(59, 141, 232, 0.28);
+  border-color: var(--lh);
+  color: #dceeff;
+}
+.btn-active-warn {
+  background: rgba(244, 196, 48, 0.22);
+  border-color: var(--shift);
+  color: #ffe999;
+}
+.btn-xs {
+  padding: 4px 7px;
+  font-size: 11px;
+}
+.btn-icon {
+  padding: 6px 8px;
+  min-width: 32px;
+  text-align: center;
+}
+
+select, input[type="range"] {
+  accent-color: #4f94f4;
+}
+.select-compact {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 7px;
+  padding: 5px 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  outline: none;
+  max-width: 100%;
+}
+.select-compact option {
+  background: #1b202b;
+  color: #eef2f8;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.slider-row label {
+  min-width: 56px;
+  font-weight: 600;
+  color: #c8d2e2;
+}
+.slider-row input[type="range"] {
+  flex: 1;
+  height: 4px;
+}
+.slider-row .val {
+  min-width: 38px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.09);
+  margin: 1px 0;
+}
+
+.section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  padding: 2px 0;
+}
+.collapsible {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.collapsible.collapsed { display: none; }
+
+/* Compact Step-by-Step floating HUD in upper-left corner (only visible in Step-by-Step mode) */
+#step-hud {
+  position: fixed;
+  top: calc(max(10px, env(safe-area-inset-top)) + 34px);
+  left: max(10px, env(safe-area-inset-left));
+  z-index: 35;
+  max-width: min(410px, calc(100vw - 380px));
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 9px 12px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+#step-hud.hidden { display: none; }
+.step-hud-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.step-line {
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.tag-press { color: #8be870; font-weight: 700; }
+.tag-hold { color: #8ec5ff; font-weight: 700; }
+.tag-rel { color: #ff9b54; font-weight: 700; }
+.tag-shift {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(244, 196, 48, 0.18);
+  border: 1px solid rgba(244, 196, 48, 0.5);
+  color: #ffe896;
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Edit-mode banner (tiny upper-left pill when editing fingers) */
+#edit-hud {
+  position: fixed;
+  top: calc(max(10px, env(safe-area-inset-top)) + 34px);
+  left: max(10px, env(safe-area-inset-left));
+  z-index: 36;
+  background: rgba(48, 36, 12, 0.92);
+  border: 1px solid var(--shift);
+  color: #ffe999;
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#edit-hud.hidden { display: none; }
+
+/* Modals (Start Here Guide, Before/After Hand Shift Diagram, Fingering Editor, Source Info) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(8, 10, 14, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-backdrop.hidden { display: none; }
+
+.modal-card {
+  width: min(780px, 100%);
+  max-height: min(90dvh, 660px);
+  overflow-y: auto;
+  background: #181c24;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.modal-card.compact {
+  width: min(440px, 100%);
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.modal-header h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.tab-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tab-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab-btn.active {
+  background: #2f7ae5;
+  border-color: #4f94f4;
+  color: #ffffff;
+}
+
+.guide-body {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #dbe2ee;
+}
+.guide-body p { margin: 0 0 10px 0; }
+.guide-diagram {
+  background: #12151c;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 10px;
+  margin: 8px 0 10px 0;
+}
+.guide-exercise {
+  background: rgba(47, 122, 229, 0.14);
+  border: 1px solid rgba(79, 148, 244, 0.35);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 8px;
+}
+.guide-feedback {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-top: 6px;
+  min-height: 18px;
+}
+.guide-feedback.ok { color: #7ce260; }
+.guide-feedback.hint { color: #f4c430; }
+
+/* Audio tap-unlock toast (minimal, unobtrusive) */
+#toast {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  background: rgba(24, 29, 38, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--text);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+#toast.show { opacity: 1; }
+
+@media (max-width: 760px) {
+  #step-hud {
+    max-width: calc(100vw - 20px);
+    top: auto;
+    bottom: 26dvh;
+  }
+}
+
+/* Double-tap skip indicator */
+#tap-skip {
+  position: fixed; top: 34%; z-index: 45; pointer-events: none;
+  padding: 10px 16px; border-radius: 999px; font-weight: 800; font-size: 18px;
+  background: rgba(20, 24, 32, 0.78); color: #fff; opacity: 0; transition: opacity 0.25s;
+}
+#tap-skip.show { opacity: 1; }
+#tap-skip.left { left: 12%; }
+#tap-skip.right { right: 12%; }
+
+/* ===================== Sheet music (Score / Score + Notes views) ===================== */
+#sheet-pane {
+  position: relative;
+  display: none;
+  flex: 0 0 auto;
+  height: 38%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #f5f1e8;
+  color: #1d1d1f;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+}
+body[data-view="split"] #sheet-pane { display: block; }
+body[data-view="sheet"] #sheet-pane { display: block; flex: 1 1 auto; height: auto; }
+body[data-view="sheet"] #piano-canvas { flex: 0 0 0; height: 0; }
+#sheet-osmd { position: relative; padding: 14px 8px 40px; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+#sheet-osmd svg { display: block; }
+#sheet-cursor {
+  position: absolute; left: 0; top: 0; display: none; pointer-events: none;
+  border-radius: 6px;
+  background: rgba(88, 101, 242, 0.22);
+  box-shadow: inset 0 0 0 1.5px rgba(88, 101, 242, 0.55);
+  will-change: transform;
+}
+#sheet-msg {
+  display: none; position: absolute; inset: 0; margin: auto; height: 1.5em;
+  text-align: center; font-size: 13px; color: #6b6b70;
+}
+
+/* ===================== Hidden side menu (swipe in from an edge) ===================== */
+.spacer { flex: 1; }
+
+/* Small grab handle on the edge: shows where the menu is; tap or swipe it */
+#edge-handle {
+  position: fixed; top: 50%; z-index: 41; width: 22px; height: 84px; margin-top: -42px;
+  cursor: pointer; touch-action: none;
+}
+#edge-handle::after {
+  content: ""; position: absolute; top: 12px; bottom: 12px; width: 4px; border-radius: 4px;
+  background: rgba(255, 255, 255, 0.38); transition: opacity 0.3s ease;
+}
+#edge-handle.right { right: 0; }
+#edge-handle.right::after { right: 5px; }
+body.playing #edge-handle::after { opacity: 0.25; }
+body.panel-open #edge-handle { display: none; }
+
+/* Time readout: shows when paused, fades away while playing */
+#mini-time {
+  position: fixed; z-index: 41; top: max(10px, env(safe-area-inset-top)); left: 50%;
+  transform: translateX(-50%);
+  display: flex; gap: 10px; align-items: center; pointer-events: none;
+  padding: 6px 14px; border-radius: 999px;
+  background: rgba(14, 16, 22, 0.62); color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  font: 600 12.5px/1 -apple-system, BlinkMacSystemFont, sans-serif; font-variant-numeric: tabular-nums;
+  transition: opacity 0.3s ease;
+}
+#mini-time #ui-bar-no { color: rgba(255, 255, 255, 0.6); }
+#mini-time #ui-bar-no:empty { display: none; }
+body.playing:not(.panel-open) #mini-time { opacity: 0; }
+
+/* Hair-thin progress line at the very top */
+#mini-progress { position: fixed; z-index: 41; left: 0; right: 0; top: 0; height: 2px; pointer-events: none; }
+#mini-progress i { display: block; height: 100%; width: 0; background: #ff4d6d; opacity: 0.85; }
+
+.icon-btn {
+  appearance: none; border: 0; background: transparent; color: #fff;
+  width: 40px; height: 40px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background 0.15s ease, transform 0.1s ease;
+}
+.icon-btn:hover { background: rgba(255, 255, 255, 0.12); }
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn-lg { width: 52px; height: 52px; background: rgba(255, 255, 255, 0.95); color: #111; }
+.icon-btn-lg:hover { background: #fff; }
+.icon-btn-lg svg { width: 26px; height: 26px; fill: currentColor; stroke: none; }
+#btn-page-prev svg path:last-child, #btn-page-next svg path:last-child { fill: currentColor; }
+
+.chip {
+  appearance: none; border: 0; cursor: pointer;
+  background: rgba(255, 255, 255, 0.12); color: #fff;
+  border-radius: 999px; padding: 8px 14px;
+  font: 600 13px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.chip:hover { background: rgba(255, 255, 255, 0.2); }
+.chip-song { min-width: 0; flex: 1; font-size: 16px; font-weight: 700; background: transparent; padding-left: 2px; justify-content: flex-start; }
+.chip-song span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ico-s { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; flex-shrink: 0; opacity: 0.7; }
+
+.view-seg {
+  display: flex; padding: 3px; gap: 2px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.view-seg button {
+  flex: 1; appearance: none; border: 0; background: transparent; color: rgba(255, 255, 255, 0.72);
+  font: 600 13px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+  padding: 9px 6px; border-radius: 9px; cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.view-seg button.on { background: rgba(255, 255, 255, 0.92); color: #111; }
+
+/* Timeline inside the menu */
+input.seek {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 0;
+  background: transparent; cursor: pointer;
+  --pct: 0%;
+}
+input.seek::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 4px;
+  background: linear-gradient(to right, #ff4d6d var(--pct), rgba(255, 255, 255, 0.22) var(--pct));
+}
+input.seek::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%;
+  background: #ff4d6d; border: 0; box-shadow: 0 0 0 5px rgba(255, 77, 109, 0.18);
+}
+input.seek::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.22); }
+input.seek::-moz-range-progress { height: 4px; border-radius: 4px; background: #ff4d6d; }
+input.seek::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #ff4d6d; border: 0; }
+
+/* The menu panel: slides in from the side it was pulled from */
+#side-panel {
+  position: fixed; z-index: 50; top: 0; bottom: 0; right: 0;
+  width: min(360px, 86vw);
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) 16px;
+  display: flex; flex-direction: column; gap: 12px;
+  overflow-y: auto; overscroll-behavior: contain;
+  background: rgba(22, 24, 30, 0.9);
+  backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: -18px 0 44px rgba(0, 0, 0, 0.45);
+  transform: translateX(105%);
+  transition: transform 0.26s cubic-bezier(.2, .8, .2, 1);
+}
+#side-panel.left {
+  right: auto; left: 0; border-left: 0; border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding-left: max(14px, env(safe-area-inset-left)); padding-right: 16px;
+  box-shadow: 18px 0 44px rgba(0, 0, 0, 0.45);
+  transform: translateX(-105%);
+}
+#side-panel.dragging { transition: none; }
+body.panel-open #side-panel { transform: none; }
+.panel-head { display: flex; align-items: center; gap: 6px; }
+.transport { display: flex; align-items: center; gap: 6px; }
+#side-panel #more-settings { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+
+/* Gesture feedback bubble */
+#gesture-hud {
+  position: fixed; left: 50%; top: 22%; z-index: 45; transform: translateX(-50%);
+  padding: 10px 18px; border-radius: 999px; pointer-events: none;
+  background: rgba(16, 18, 24, 0.78); color: #fff;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  font: 700 17px/1.2 -apple-system, BlinkMacSystemFont, sans-serif; font-variant-numeric: tabular-nums;
+  opacity: 0; transition: opacity 0.18s ease;
+}
+#gesture-hud.show { opacity: 1; }
+
+/* Printing the score (View → Print): only the sheet music, on white paper */
+@media print {
+  body * { visibility: hidden !important; }
+  html, body, #stage { position: static !important; height: auto !important; overflow: visible !important; background: #fff !important; }
+  #sheet-pane, #sheet-pane * { visibility: visible !important; }
+  #sheet-pane { display: block !important; position: absolute; left: 0; top: 0; height: auto !important; overflow: visible !important; background: #fff !important; box-shadow: none !important; }
+  #sheet-cursor, #sheet-msg { display: none !important; }
+  #sheet-osmd { padding: 0 !important; }
+  #sheet-osmd svg { width: 100% !important; height: auto !important; break-inside: auto; }
+}

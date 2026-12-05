@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Interactive Piano Teacher</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Stage: optional sheet music on top, falling notes + keyboard below -->
+  <main id="stage">
+    <section id="sheet-pane" aria-label="Sheet music">
+      <div id="sheet-osmd"></div>
+      <div id="sheet-cursor"></div>
+      <div id="sheet-msg"></div>
+    </section>
+    <canvas id="piano-canvas" aria-label="Falling-note piano roll and keyboard"></canvas>
+  </main>
+
+  <!-- Gesture feedback (speed, volume, seek, 2x hold) -->
+  <div id="gesture-hud" aria-live="polite"></div>
+
+  <!-- Hidden menu: swipe in from the left or right edge (or tap the small handle) -->
+  <div id="edge-handle" class="right" title="Menu"></div>
+  <div id="mini-time" aria-live="off"><span id="ui-time">0:00 / 0:00</span><span id="ui-bar-no"></span></div>
+  <div id="mini-progress"><i></i></div>
+
+  <aside id="side-panel" aria-label="Menu" aria-hidden="true">
+    <div class="panel-head">
+      <button class="chip chip-song" id="btn-song-picker" title="Switch song">
+        <span id="ui-song-title-pill">Loading…</span>
+        <svg class="ico-s" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-panel-close" title="Close menu">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="view-seg" role="tablist" aria-label="View">
+      <button data-view="notes" title="Falling notes">Notes</button>
+      <button data-view="split" title="Score + falling notes">Score + Notes</button>
+      <button data-view="sheet" title="Score only">Score</button>
+    </div>
+
+    <div class="transport">
+      <button class="icon-btn" id="btn-page-prev" title="Previous page of bars">
+        <svg viewBox="0 0 24 24"><path d="M6 5v14M18 6l-9 6 9 6z"/></svg>
+      </button>
+      <button class="icon-btn icon-btn-lg" id="btn-play" title="Play / Pause (Space)"></button>
+      <button class="icon-btn" id="btn-page-next" title="Next page of bars">
+        <svg viewBox="0 0 24 24"><path d="M18 5v14M6 6l9 6-9 6z"/></svg>
+      </button>
+      <div class="spacer"></div>
+      <button class="chip" id="btn-speed-cycle" title="Tap to cycle speed (50% / 75% / 100%)">100%</button>
+    </div>
+    <input type="range" id="rng-seek" class="seek" min="0" max="10" step="0.02" value="0" aria-label="Timeline">
+
+    <div id="more-settings" class="collapsible">
+      <div class="seg-tabs" role="tablist" aria-label="Settings sections">
+        <button class="seg-tab active" data-tab="practice" role="tab" aria-selected="true">Practice</button>
+        <button class="seg-tab" data-tab="view" role="tab" aria-selected="false">View</button>
+        <button class="seg-tab" data-tab="sound" role="tab" aria-selected="false">Sound &amp; Edit</button>
+      </div>
+
+      <!-- Tab 1: Practice -->
+      <div class="tab-panel active" data-panel="practice">
+        <div class="row-nowrap">
+          <div class="seg-group">
+            <button class="btn btn-xs btn-active" id="btn-mode-both">Both</button>
+            <button class="btn btn-xs" id="btn-mode-rh">RH</button>
+            <button class="btn btn-xs" id="btn-mode-lh">LH</button>
+          </div>
+          <button class="btn btn-xs grow" id="btn-step-mode" title="Go one note at a time (S)">Step</button>
+          <button class="btn btn-xs" id="btn-restart-phrase" title="Back to start of phrase (R)">↺ Phrase</button>
+        </div>
+
+        <div class="row-nowrap">
+          <button class="btn btn-xs btn-speed-preset" data-speed="50">50%</button>
+          <button class="btn btn-xs btn-speed-preset btn-active" data-speed="100">100%</button>
+          <button class="btn btn-xs btn-speed-preset" data-speed="200">200%</button>
+          <input type="range" id="rng-speed" class="grow" min="25" max="300" step="5" value="100" aria-label="Speed">
+          <span id="val-speed" class="val-num">100%</span>
+        </div>
+
+        <div class="row-nowrap">
+          <select id="sel-phrase" class="select-compact grow" aria-label="Phrase"></select>
+          <select id="sel-measure" class="select-compact" aria-label="Measure" style="width:64px;"></select>
+          <button class="btn btn-icon" id="btn-prev-event" title="Previous note event (←)">⏮</button>
+          <button class="btn btn-icon" id="btn-next-event" title="Next note event (→)">⏭</button>
+          <button class="btn btn-xs" id="btn-restart" title="Back to start of song">↺</button>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-xs" id="btn-loop-a">Set A</button>
+          <button class="btn btn-xs" id="btn-loop-b">Set B</button>
+          <button class="btn btn-xs" id="btn-loop-phrase">Loop Phrase</button>
+          <button class="btn btn-xs" id="btn-loop-clear">Clear</button>
+          <span id="ui-loop-status" class="muted-tag">Loop: Off</span>
+        </div>
+      </div>
+
+      <!-- Tab 2: View -->
+      <div class="tab-panel" data-panel="view">
+        <div class="slider-row">
+          <label for="rng-window">Window</label>
+          <input type="range" id="rng-window" min="2.0" max="6.0" step="0.2" value="3.6">
+          <span class="val" id="val-window">3.6s</span>
+        </div>
+
+        <div class="row-nowrap">
+          <select id="sel-kbrange" class="select-compact grow" aria-label="Keyboard keys">
+            <option value="61">61 Keys (C2–C7)</option>
+            <option value="88">88 Keys (A0–C8)</option>
+          </select>
+        </div>
+
+        <div class="slider-row">
+          <label for="rng-zoom">Zoom</label>
+          <input type="range" id="rng-zoom" min="1.0" max="2.5" step="0.1" value="1.0">
+          <span class="val" id="val-zoom">1.0×</span>
+        </div>
+        <div class="slider-row">
+          <label for="rng-pan">Pan</label>
+          <input type="range" id="rng-pan" min="0" max="100" value="0" disabled>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-xs" id="btn-print-score">Print / save score as PDF</button>
+        </div>
+
+        <div class="row check-row">
+          <label><input type="checkbox" id="chk-vis-lh" checked> Show LH</label>
+          <label><input type="checkbox" id="chk-vis-rh" checked> Show RH</label>
+        </div>
+      </div>
+
+      <!-- Tab 3: Sound & Edit -->
+      <div class="tab-panel" data-panel="sound">
+        <div class="slider-row">
+          <label for="rng-vol">Volume</label>
+          <input type="range" id="rng-vol" min="0" max="100" value="78">
+          <span class="val" id="val-vol">78%</span>
+        </div>
+
+        <div class="row check-row">
+          <label><input type="checkbox" id="chk-snd-lh" checked> Sound LH</label>
+          <label><input type="checkbox" id="chk-snd-rh" checked> Sound RH</label>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-xs" id="btn-metro">Metronome</button>
+          <button class="btn btn-xs" id="btn-countin">Count-in (1 bar)</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row">
+          <button class="btn btn-xs" id="btn-edit-fingers">Edit Fingers</button>
+          <button class="btn btn-xs" id="btn-export-json">Save JSON</button>
+          <button class="btn btn-xs" id="btn-start-here">Guide</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Hidden select kept in sync for backward compatibility -->
+  <select id="sel-song" aria-label="Song" style="display:none;"></select>
+
+  <!-- Compact Step-by-Step HUD (upper-left, only shown in Step-by-Step mode) -->
+  <section id="step-hud" class="hidden" aria-label="Step-by-step practice guide">
+    <div class="step-hud-title">
+      <span id="step-counter">Step 1/1</span>
+      <div class="row-nowrap">
+        <label style="font-size:11px;font-weight:500;color:#c8d2e2;">
+          <input type="checkbox" id="chk-step-sound" checked> Sound
+        </label>
+        <button class="btn btn-xs" id="btn-hud-exit">Exit</button>
+      </div>
+    </div>
+    <div class="step-line" id="step-press"></div>
+    <div class="step-line" id="step-hold"></div>
+    <div class="step-line" id="step-rel"></div>
+    <div id="step-shift-box"></div>
+    <div class="row-nowrap" style="margin-top:2px;">
+      <button class="btn btn-xs" id="btn-hud-prev">← Prev</button>
+      <button class="btn btn-xs" id="btn-hud-hear">🔊 Hear</button>
+      <button class="btn btn-primary btn-xs grow" id="btn-hud-next">Next Event →</button>
+    </div>
+  </section>
+
+  <!-- Edit Fingering HUD (upper-left, only shown in Edit mode) -->
+  <div id="edit-hud" class="hidden">
+    <span>✎ Edit Mode: Tap any falling note bar to change finger or hand.</span>
+    <button class="btn btn-xs" id="btn-exit-edit">Done</button>
+  </div>
+
+  <!-- Hidden file input for MIDI / JSON import -->
+  <input type="file" id="file-input" accept=".mid,.midi,.json" style="display:none;">
+
+  <!-- Modal 1: Start Here Beginner Foundation Guide -->
+  <div id="modal-guide" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Start Here Guide">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Start Here — Piano Basics</h2>
+        <button class="btn btn-xs" id="guide-close">Close</button>
+      </div>
+      <div class="tab-bar" id="guide-tabs"></div>
+      <div class="guide-body" id="guide-content"></div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Before & After Hand-Position Shift Diagram -->
+  <div id="modal-shift" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Hand Movement Diagram">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="shift-modal-title">Hand Position Change</h2>
+        <button class="btn btn-xs" id="shift-close">Close</button>
+      </div>
+      <div id="shift-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Non-Destructive Note Fingering Editor -->
+  <div id="modal-fingering" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Edit Note Fingering">
+    <div class="modal-card compact">
+      <div class="modal-header">
+        <h2 id="fe-title">Edit Fingering</h2>
+        <button class="btn btn-xs" id="fe-close">Cancel</button>
+      </div>
+      <div id="fe-meta" style="font-size:12px;color:#9aa5b8;"></div>
+      <div class="row">
+        <label style="font-size:12px;min-width:75px;">Hand</label>
+        <select id="fe-hand" class="select-compact grow">
+          <option value="right">Right Hand (Green)</option>
+          <option value="left">Left Hand (Blue)</option>
+        </select>
+      </div>
+      <div class="row">
+        <label style="font-size:12px;min-width:75px;">Finger</label>
+        <select id="fe-finger" class="select-compact grow">
+          <option value="1">1 — Thumb</option>
+          <option value="2">2 — Index</option>
+          <option value="3">3 — Middle</option>
+          <option value="4">4 — Ring</option>
+          <option value="5">5 — Little finger</option>
+        </select>
+      </div>
+      <div class="row">
+        <label style="font-size:12px;min-width:75px;">Status</label>
+        <select id="fe-status" class="select-compact grow">
+          <option value="user_edited">User Edited</option>
+          <option value="teacher_verified">Teacher Verified</option>
+          <option value="suggested">Suggested</option>
+        </select>
+      </div>
+      <label style="font-size:12px;color:#cfd6e4;">
+        <input type="checkbox" id="fe-clear-shift"> Remove yellow hand-shift badge on this note
+      </label>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="btn btn-primary" id="fe-save">Save Fingering</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Source Provenance & Status -->
+  <div id="modal-source" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Song Source Information">
+    <div class="modal-card compact">
+      <div class="modal-header">
+        <h2>Music Source & Status</h2>
+        <button class="btn btn-xs" id="source-close">Close</button>
+      </div>
+      <div id="source-modal-body" style="font-size:13px;line-height:1.5;color:#dbe2ee;"></div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Apple-style Song Library Sheet -->
+  <div id="modal-library" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Song Library">
+    <div class="modal-card library-card">
+      <div class="modal-header">
+        <h2>Songs</h2>
+        <button class="btn btn-xs" id="library-close">Done</button>
+      </div>
+      <div class="library-current">
+        <div class="song-meta">
+          <div class="song-title" id="ui-song-title">Loading…</div>
+          <div class="song-sub" id="ui-song-sub"></div>
+        </div>
+        <button class="btn btn-xs" id="btn-source-info" title="Source & fingering status">Info</button>
+      </div>
+      <div id="song-card-list" class="song-card-list"></div>
+      <div class="library-footer">
+        <button class="btn btn-xs grow" id="btn-import-file">+ Import MIDI / JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Brief non-blocking toast -->
+  <div id="toast"></div>
+
+  <script src="js/default_song.js"></script>
+  <script src="js/keyboard_geom.js"></script>
+  <script src="js/audio_engine.js"></script>
+  <script src="js/midi_parser.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/opensheetmusicdisplay.min.js"></script>
+  <script src="js/sheet_view.js"></script>
+  <script src="js/start_here.js"></script>
+  <script src="js/fingering_editor.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
