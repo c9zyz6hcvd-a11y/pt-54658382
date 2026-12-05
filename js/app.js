@@ -85,10 +85,8 @@
       // UI visibility
       this.controlsVisible = false;   // side menu open?
       this.showStartPositions = true;
-      this.handPreview = null;
+      this.keyboardHands = new window.KeyboardHands();
       this.handPreviewRequested = false;
-      this.handPreviewLoading = null;
-      this.handPreviewFailed = false;
       this.handDataRevision = 0;
       this.kbRangeMode = "auto"; // "auto" | "61" | "88"
 
@@ -855,22 +853,10 @@
           countInBeat: this.countInBeat,
         });
 
-        if (this.handPreview && this.handPreviewRequested && this.viewMode !== "sheet" && this.dataset) {
-          try {
-            this.handPreview.update({
-              dataset: this.dataset,
-              revision: this.handDataRevision,
-              layout: this.renderer.layout,
-              time: this.songTime,
-              step: this.stepMode && !this.practicePage ? this.stepState : null,
-              left: this.showLeft,
-              right: this.showRight,
-              playing: this.isPlaying,
-              speed: this.speed,
-            });
-          } catch (_) {
-            this._showHandPreviewFailure();
-          }
+        if (this.handPreviewRequested && this.viewMode !== "sheet" && this.dataset) {
+          this.keyboardHands.draw(this.renderer, this.dataset, this.handDataRevision, this.songTime,
+            this.stepMode && !this.practicePage ? this.stepState : null, this.speed, now,
+            this.showLeft, this.showRight);
         }
 
         this._rafId = requestAnimationFrame(tick);
@@ -894,7 +880,7 @@
       let view = "notes";
       try { view = localStorage.getItem("pianoView") || "notes"; } catch (_) {}
       const handsToggle = $("chk-show-3d-hands");
-      try { this.handPreviewRequested = localStorage.getItem("piano3dHands") === "on"; } catch (_) {}
+      try { this.handPreviewRequested = localStorage.getItem("piano3dHands") !== "off"; } catch (_) {}
       handsToggle.addEventListener("change", () => this._setHandPreviewRequested(handsToggle.checked));
       $("btn-3d-hands").addEventListener("click", () =>
         this._setHandPreviewRequested(this.viewMode === "sheet" || !this.handPreviewRequested));
@@ -1639,55 +1625,15 @@
 
     _setHandPreviewRequested(enabled) {
       this.handPreviewRequested = enabled;
-      if (!enabled) this.handPreviewFailed = false;
       try { localStorage.setItem("piano3dHands", enabled ? "on" : "off"); } catch (_) {}
       if (enabled && this.viewMode === "sheet") this.setView("split");
       else this._syncHandPreview();
     }
 
-    _showHandPreviewFailure() {
-      this.handPreview?.dispose();
-      this.handPreview = null;
-      this.handPreviewFailed = true;
-      this._syncHandPreview();
-    }
-
     _syncHandPreview() {
-      const panel = document.getElementById("hand-preview");
-      const status = document.getElementById("hand-preview-status");
       const enabled = this.handPreviewRequested && this.viewMode !== "sheet";
-      panel.hidden = !enabled;
       document.getElementById("chk-show-3d-hands").checked = this.handPreviewRequested;
       document.getElementById("btn-3d-hands").setAttribute("aria-pressed", String(enabled));
-      this.renderer.handPreviewVisible = enabled;
-      requestAnimationFrame(() => this.renderer.resize());
-      if (!enabled) {
-        this.handPreview?.suspend();
-        return;
-      }
-      if (this.handPreviewFailed) {
-        panel.dataset.state = "unavailable";
-        status.textContent = "3D hands are unavailable on this device. Use the finger numbers on the keyboard.";
-        panel.querySelector("#hand-preview-angle").hidden = true;
-        panel.querySelector("#hand-preview-credit").hidden = true;
-        panel.querySelector("#hand-preview-labels").replaceChildren();
-        return;
-      }
-      if (this.handPreview) {
-        this.handPreview.resume();
-        return;
-      }
-      panel.dataset.state = "loading";
-      status.textContent = "Loading 3D hands…";
-      if (this.handPreviewLoading) return;
-      this.handPreviewLoading = import(new URL("js/hand-view.bundle.js", document.baseURI).href)
-        .then(({ HandView }) => HandView.create(panel, () => this._showHandPreviewFailure()))
-        .then(preview => {
-          this.handPreview = preview;
-          this._syncHandPreview();
-        })
-        .catch(() => this._showHandPreviewFailure())
-        .finally(() => { this.handPreviewLoading = null; });
     }
 
     setView(view) {

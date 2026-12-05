@@ -17,15 +17,6 @@
       <div id="sheet-msg"></div>
     </section>
     <canvas id="piano-canvas" aria-label="Falling-note piano roll and keyboard"></canvas>
-    <section id="hand-preview" aria-label="3D piano hand positions" hidden>
-      <div class="hand-preview-tools">
-        <div id="hand-preview-status" role="status"></div>
-        <button class="btn btn-xs" id="hand-preview-angle" type="button" aria-pressed="false" hidden>Top view</button>
-        <a id="hand-preview-credit" href="assets/hands/credits.html" target="_blank" rel="noopener" hidden>Model credit</a>
-      </div>
-      <canvas id="hand-preview-canvas" aria-label="3D hands and close-up piano keys"></canvas>
-      <div id="hand-preview-labels"></div>
-    </section>
   </main>
 
   <!-- Gesture feedback (speed, volume, seek, 2x hold) -->
@@ -35,7 +26,7 @@
   <div id="edge-handle" class="right" title="Menu"></div>
   <div id="mini-time" aria-live="off"><span id="ui-time">0:00 / 0:00</span><span id="ui-bar-no"></span></div>
   <div id="mini-progress"><i></i></div>
-  <button id="btn-3d-hands" type="button" aria-controls="hand-preview" aria-pressed="false">3D Hands</button>
+  <button id="btn-3d-hands" type="button" aria-controls="piano-canvas" aria-pressed="false">Hands</button>
 
   <aside id="side-panel" aria-label="Menu" aria-hidden="true">
     <div class="panel-head">
@@ -145,7 +136,7 @@
           <label><input type="checkbox" id="chk-vis-rh" checked> Show RH</label>
         </div>
         <div class="row check-row">
-          <label><input type="checkbox" id="chk-show-3d-hands"> Show 3D Hands</label>
+          <label><input type="checkbox" id="chk-show-3d-hands"> Show hands on keyboard</label>
         </div>
       </div>
 
@@ -321,6 +312,7 @@
   <script src="js/sheet_view.js"></script>
   <script src="js/start_here.js"></script>
   <script src="js/fingering_editor.js"></script>
-  <script src="js/app.js?v=20261205-hands"></script>
+  <script src="js/keyboard-hands.js?v=overlay1"></script>
+  <script src="js/app.js?v=overlay1"></script>
 </body>
 </html>
