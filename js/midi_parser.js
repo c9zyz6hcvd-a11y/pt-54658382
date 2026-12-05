@@ -17,34 +17,163 @@
     return val;
   }
 
-  function assignChordFingers(midisSorted, hand) {
+  // Same rules as python/fingering.py (keep both in step).
+  const MAX_SPAN = {
+    "1-2": 5, "1-3": 7, "1-4": 9, "1-5": 12,
+    "2-3": 4, "2-4": 6, "2-5": 8,
+    "3-4": 3, "3-5": 5, "4-5": 4,
+  };
+  const MIN_SIGN_SHIFT = 5;
+  const ANCHOR_UNITS_PER_SEMITONE = 20;
+  const FINGER_STEP_UNITS = 37;
+  const FINGER_NAMES = { 1: "thumb", 2: "index", 3: "middle", 4: "ring", 5: "little" };
+  function maxSpan(f1, f2) {
+    if (f1 === f2) return 0;
+    return MAX_SPAN[`${Math.min(f1, f2)}-${Math.max(f1, f2)}`];
+  }
+
+  // Textbook chord fingering (same as _standard_chord_fingers in python/fingering.py)
+  function standardChordFingers(midisSorted, hand) {
     const n = midisSorted.length;
     if (n === 1) return [3];
     if (n >= 5) return (hand === "right" ? [1, 2, 3, 4, 5] : [5, 4, 3, 2, 1]).slice(0, n);
     const span = midisSorted[n - 1] - midisSorted[0];
+    const blk = m => Geom.isBlackKey(m);
     if (hand === "right") {
       if (n === 2) {
-        if (span <= 2) return Geom.isBlackKey(midisSorted[0]) ? [2, 3] : [1, 2];
-        if (span <= 4) return Geom.isBlackKey(midisSorted[0]) ? [2, 4] : [1, 3];
-        if (span <= 6) return Geom.isBlackKey(midisSorted[0]) ? [2, 5] : [1, 4];
+        if (span <= 2) return blk(midisSorted[0]) ? [2, 3] : [1, 2];
+        if (span <= 4) return blk(midisSorted[0]) ? [2, 4] : [1, 3];
+        if (span <= 6) return !blk(midisSorted[0]) ? [1, 4] : [2, 5];
         return [1, 5];
       }
-      if (n === 3) return (midisSorted[1] - midisSorted[0] <= 4 && midisSorted[2] - midisSorted[1] >= 4) ? [1, 2, 5] : [1, 3, 5];
-      return [1, 2, 3, 5];
-    } else {
-      if (n === 2) {
-        if (span <= 2) return Geom.isBlackKey(midisSorted[1]) ? [3, 2] : [2, 1];
-        if (span <= 4) return Geom.isBlackKey(midisSorted[1]) ? [4, 2] : [3, 1];
-        if (span <= 6) return Geom.isBlackKey(midisSorted[1]) ? [5, 2] : [4, 1];
-        return [5, 1];
-      }
-      if (n === 3) return (midisSorted[2] - midisSorted[1] <= 4 && midisSorted[1] - midisSorted[0] >= 4) ? [5, 2, 1] : [5, 3, 1];
-      return [5, 3, 2, 1];
+      if (n === 3) return (midisSorted[2] - midisSorted[1] >= 5) ? [1, 2, 5] : [1, 3, 5];
+      return (midisSorted[3] - midisSorted[2] >= 3) ? [1, 2, 3, 5] : [1, 2, 4, 5];
     }
+    if (n === 2) {
+      if (span <= 2) return blk(midisSorted[1]) ? [3, 2] : [2, 1];
+      if (span <= 4) return blk(midisSorted[1]) ? [4, 2] : [3, 1];
+      if (span <= 6) return !blk(midisSorted[1]) ? [4, 1] : [5, 2];
+      return [5, 1];
+    }
+    if (n === 3) return (midisSorted[1] - midisSorted[0] >= 5) ? [5, 2, 1] : [5, 3, 1];
+    return (midisSorted[1] - midisSorted[0] >= 3) ? [5, 3, 2, 1] : [5, 4, 2, 1];
+  }
+  const STANDARD_CHORD_BONUS = 3.5;
+  const SAME_CHORD_CHANGE_COST = 4.0;
+
+  function chordShapeCost(midis, fingers) {
+    let cost = 0, fits = true;
+    const pairs = [];
+    for (let i = 0; i + 1 < midis.length; i++) pairs.push([i, i + 1]);
+    pairs.push([0, midis.length - 1]);
+    for (const [i, j] of pairs) {
+      const d = midis[j] - midis[i];
+      const fa = fingers[i], fb = fingers[j];
+      const mx = maxSpan(fa, fb);
+      if (d > mx) { fits = false; cost += 40 + (d - mx) * 5; continue; }
+      if (j === i + 1) {
+        const nat = natDist(fa, fb);
+        if (d > nat) cost += (d - nat) * 0.8;
+        else if (d < nat - 2) cost += (nat - 2 - d) * 0.5;
+      }
+    }
+    midis.forEach((m, i) => {
+      if (Geom.isBlackKey(m)) {
+        if (fingers[i] === 1) cost += 1.5;
+        else if (fingers[i] === 5) cost += 0.6;
+      }
+    });
+    return { cost, fits };
+  }
+
+  function combos(k, start = 1) {
+    if (k === 0) return [[]];
+    const out = [];
+    for (let f = start; f <= 5; f++) for (const rest of combos(k - 1, f + 1)) out.push([f, ...rest]);
+    return out;
+  }
+
+  // All sensible finger choices for a chord (sorted low -> high), best first.
+  function chordFingerOptions(midis, hand) {
+    const n = midis.length;
+    if (n > 5) {
+      let f = midis.map((_, i) => 1 + Math.round(i * 4 / (n - 1)));
+      if (hand === "left") f = f.map(x => 6 - x);
+      return { options: [{ fingers: f, cost: 100 }], tooWide: true };
+    }
+    const std = standardChordFingers(midis, hand).join(",");
+    const scored = combos(n).map(c => {
+      const fingers = hand === "right" ? c : c.slice().reverse();
+      const r = chordShapeCost(midis, fingers);
+      const cost = r.cost + (fingers.join(",") === std ? 0 : STANDARD_CHORD_BONUS);
+      return { fingers, cost, fits: r.fits };
+    });
+    const good = scored.filter(s => s.fits).sort((a, b) => a.cost - b.cost);
+    if (good.length) return { options: good, tooWide: false };
+    scored.sort((a, b) => a.cost - b.cost);
+    return { options: scored.slice(0, 2), tooWide: true };
+  }
+
+  // True when the hand must lift and move between two note groups.
+  function needsHandMove(prevCl, currCl, hand) {
+    for (const p of prevCl) {
+      for (const c of currCl) {
+        const fp = Number(p.finger), fc = Number(c.finger);
+        const d = c.midi - p.midi;
+        if (fp === fc) { if (d !== 0) return true; continue; }
+        if (d === 0) continue;
+        const fDelta = hand === "right" ? (fc - fp) : (fp - fc);
+        if ((d > 0) !== (fDelta > 0)) {
+          if (!((fp === 1 || fc === 1) && Math.abs(d) <= 4)) return true;
+          continue;
+        }
+        if (Math.abs(d) > maxSpan(fp, fc)) return true;
+      }
+    }
+    return false;
+  }
+
+  function clusterAnchor(cl, fingers, hand) {
+    let s = 0;
+    cl.forEach((n, i) => { s += handAnchor(n.midi, fingers[i], hand); });
+    return s / cl.length;
+  }
+
+  function makeHandShift(prevCl, cl, hand, prevKey, key) {
+    const prevTarget = hand === "left" ? prevCl[0] : prevCl[prevCl.length - 1];
+    const target = hand === "left" ? cl[0] : cl[cl.length - 1];
+    // Subtract the average anchors exactly, including at the five-semitone cutoff.
+    const fingerStep = hand === "left" ? FINGER_STEP_UNITS : -FINGER_STEP_UNITS;
+    const anchorSum = notes => notes.reduce((sum, n) =>
+      sum + n.midi * ANCHOR_UNITS_PER_SEMITONE + (n.finger - 3) * fingerStep, 0);
+    let numerator = anchorSum(cl) * prevCl.length - anchorSum(prevCl) * cl.length;
+    const denominator = ANCHOR_UNITS_PER_SEMITONE * prevCl.length * cl.length;
+    if (Math.abs(numerator) * 2 < denominator) {
+      numerator = (target.midi - prevTarget.midi) * denominator || denominator / 2;
+    }
+    const direction = numerator > 0 ? "right" : "left";
+    // Round to one decimal place, with ties away from zero in both engines.
+    const tenths = Math.floor((Math.abs(numerator) * 10 + denominator / 2) / denominator);
+    const arrow = direction === "right" ? "→" : "←";
+    const f = Number(target.finger);
+    return {
+      direction,
+      arrow,
+      dest_midi: target.midi,
+      dest_pitch: target.pitch,
+      dest_finger: f,
+      shift_semitones: (numerator > 0 ? tenths : -tenths) / 10,
+      _large_shift: Math.abs(numerator) >= MIN_SIGN_SHIFT * denominator,
+      label: `${hand === "right" ? "RH" : "LH"} ${arrow} ${f} on ${target.pitch}`,
+      reason: `Move your ${hand} hand ${direction === "right" ? "up" : "down"}. Put finger ${f} (${FINGER_NAMES[f]}) on ${target.pitch}.`,
+      before_hand: snapshotHand(prevTarget, prevKey),
+      after_hand: snapshotHand(target, key),
+    };
   }
 
   function handAnchor(midi, finger, hand) {
-    return hand === "right" ? midi + (3 - finger) * 1.85 : midi + (finger - 3) * 1.85;
+    const step = FINGER_STEP_UNITS / ANCHOR_UNITS_PER_SEMITONE;
+    return hand === "right" ? midi + (3 - finger) * step : midi + (finger - 3) * step;
   }
 
   function snapshotHand(anchor, key) {
@@ -103,19 +232,54 @@
         }
         const sortedM = hNotes.map(n => n.midi).sort((a, b) => a - b);
         const anchor = sortedM[Math.floor(sortedM.length / 2)];
+        const shapeCost = [];
         const states = clusters.map(cl => {
           cl.sort((a, b) => a.midi - b.midi);
+          const midis = cl.map(n => n.midi);
           const locked = !overwrite && cl.every(n => (n.fingering_status === "teacher_verified" || n.fingering_status === "user_edited") && n.finger);
-          if (locked) return [cl.map(n => n.finger)];
-          if (cl.length === 1) return [[1], [2], [3], [4], [5]];
-          return [assignChordFingers(cl.map(n => n.midi), hand)];
+          let st, costs, tooWide = false;
+          if (locked) {
+            st = [cl.map(n => n.finger)]; costs = [0];
+            if (cl.length > 1) tooWide = !chordShapeCost(midis, st[0]).fits;
+          } else if (cl.length === 1) {
+            st = [[1], [2], [3], [4], [5]]; costs = [0, 0, 0, 0, 0];
+          } else {
+            const r = chordFingerOptions(midis, hand);
+            const fixed = new Map();
+            cl.forEach((n, i) => {
+              if (!overwrite && (n.fingering_status === "teacher_verified" || n.fingering_status === "user_edited") && n.finger) fixed.set(i, Number(n.finger));
+            });
+            let all = r.options;
+            if (fixed.size) {
+              const agree = o => [...fixed].every(([i, v]) => o.fingers[i] === v);
+              all = all.filter(agree);
+              if (!all.length) {
+                const perms = (k, used) => k === 0 ? [[]] : [1, 2, 3, 4, 5].filter(f => !used.includes(f))
+                  .flatMap(f => perms(k - 1, [...used, f]).map(rest => [f, ...rest]));
+                all = perms(midis.length, []).map(p => ({ fingers: p })).filter(agree).map(o => {
+                  const sorted = o.fingers.slice().sort((a, b) => hand === "left" ? b - a : a - b);
+                  const inOrder = sorted.every((f, i) => f === o.fingers[i]);
+                  return { fingers: o.fingers, cost: chordShapeCost(midis, o.fingers).cost + (inOrder ? 0 : 5) };
+                }).sort((a, b) => a.cost - b.cost);
+                if (!all.length) all = r.options;
+              }
+            }
+            const opts = all.slice(0, 6);
+            st = opts.map(o => o.fingers); costs = opts.map(o => o.cost); tooWide = r.tooWide;
+          }
+          for (const n of cl) {
+            if (cl.length > 1 && tooWide) n.chord_too_wide = true;
+            else delete n.chord_too_wide;
+          }
+          shapeCost.push(costs);
+          return st;
         });
 
         // Simple Viterbi DP matching Python fingering.py
         const dp = [];
         const par = [];
-        dp.push(states[0].map(st => {
-          let c = 0;
+        dp.push(states[0].map((st, si) => {
+          let c = shapeCost[0][si];
           if (clusters[0].length === 1) {
             const m0 = clusters[0][0].midi, f0 = st[0];
             if (Geom.isBlackKey(m0) && f0 === 1) c += 3.8;
@@ -166,7 +330,17 @@
                 if (hand === "left" && nd > 0 && cf === 1) tr += 2.2;
                 if (hand === "left" && nd < 0 && cf === 5) tr += 2.6;
               }
-              const tot = dp[t - 1][pi] + tr;
+              if (prevCl.length > 1 || currCl.length > 1) {
+                tr += Math.abs(clusterAnchor(currCl, st, hand) - clusterAnchor(prevCl, pst, hand)) * 0.3;
+                let reused = 0;
+                prevCl.forEach((pn, a) => currCl.forEach((cn, b) => {
+                  if (pst[a] === st[b] && pn.midi !== cn.midi) reused++;
+                }));
+                tr += Math.min(reused, 2) * 3.0;
+                if (prevCl.length === currCl.length && st.join(",") !== pst.join(",") &&
+                    prevCl.every((pn, i) => pn.midi === currCl[i].midi)) tr += SAME_CHORD_CHANGE_COST;
+              }
+              const tot = dp[t - 1][pi] + tr + shapeCost[t][si];
               if (tot < best) { best = tot; bestPi = pi; }
             }
             costs.push(best);
@@ -198,11 +372,11 @@
     }
 
     // Recompute shifts & starting positions
-    recomputeShiftsAndStarts(dataset, overwrite);
+    recomputeShiftsAndStarts(dataset, overwrite, true);
     return dataset;
   }
 
-  function recomputeShiftsAndStarts(dataset, overwrite = false) {
+  function recomputeShiftsAndStarts(dataset, overwrite = false, keepRepeatedChords = false) {
     const defaultKey = dataset.key_signature || {};
     const keys = new Map(dataset.measures.map(m => [m.measure, m.key_signature || defaultKey]));
     for (const hand of ["left", "right"]) {
@@ -215,41 +389,31 @@
           clusters[clusters.length - 1].push(n);
         }
       }
-      let prevAnchor = null;
-      let prevTarget = null;
+      let prevCl = null;
+      const lastSeen = new Map();
       for (const cl of clusters) {
-        for (const n of cl) {
-          n.hand_shift = null;
+        // Keep an immediate repeated chord consistent after automatic finger assignment.
+        if (keepRepeatedChords && prevCl && cl.length > 1 && cl.length === prevCl.length &&
+            cl.every((n, i) => n.midi === prevCl[i].midi) &&
+            (overwrite || [...prevCl, ...cl].every(n => n.fingering_status === "suggested"))) {
+          cl.forEach((n, i) => { n.finger = prevCl[i].finger; });
         }
-        const currAnchor = cl.reduce((s, n) => s + handAnchor(n.midi, n.finger, hand), 0) / cl.length;
+        for (const n of cl) n.hand_shift = null;
         const target = hand === "left" ? cl[0] : cl[cl.length - 1];
-        if (prevAnchor !== null && prevTarget !== null) {
-          const delta = currAnchor - prevAnchor;
-          if (Math.abs(delta) >= 4.0) {
-            if (overwrite || !target.hand_shift_suppressed) {
-              const direction = delta > 0 ? "right" : "left";
-              const arrow = direction === "right" ? "→" : "←";
-              target.hand_shift = {
-                direction,
-                arrow,
-                dest_midi: target.midi,
-                dest_pitch: target.pitch,
-                dest_finger: target.finger,
-                shift_semitones: Math.round(delta * 10) / 10,
-                label: `${arrow} ${target.finger}→${target.pitch}`,
-                reason: `Move ${hand} hand ${direction === "right" ? "up (right)" : "down (left)"} so finger ${target.finger} lands on ${target.pitch}.`,
-                before_hand: snapshotHand(prevTarget, keys.get(prevTarget.measure) || defaultKey),
-                after_hand: snapshotHand(target, keys.get(target.measure) || defaultKey),
-              };
-            }
-            prevAnchor = currAnchor;
-          } else {
-            prevAnchor = prevAnchor * 0.65 + currAnchor * 0.35;
+        if (prevCl && needsHandMove(prevCl, cl, hand)) {
+          const prevTarget = hand === "left" ? prevCl[0] : prevCl[prevCl.length - 1];
+          const sh = makeHandShift(prevCl, cl, hand,
+            keys.get(prevTarget.measure) || defaultKey, keys.get(target.measure) || defaultKey);
+          const keyId = `${target.midi}:${target.finger}`;
+          const repeat = lastSeen.has(keyId) && target.measure - lastSeen.get(keyId) <= 1;
+          lastSeen.set(keyId, target.measure);
+          const largeShift = sh._large_shift;
+          delete sh._large_shift;
+          if (largeShift && !repeat) {
+            if (overwrite || !target.hand_shift_suppressed) target.hand_shift = sh;
           }
-        } else {
-          prevAnchor = currAnchor;
         }
-        prevTarget = target;
+        prevCl = cl;
       }
     }
 

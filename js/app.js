@@ -766,7 +766,7 @@
       const shBox = document.getElementById("step-shift-box");
       if (shiftNotes && shiftNotes.length) {
         shBox.innerHTML = `<div class="row">${shiftNotes.map((sn, i) =>
-          `<button class="tag-shift" data-sidx="${i}">⚠ ${sn.hand === "left" ? "LH" : "RH"} ${this._escapeHtml(sn.hand_shift.label)} — Diagram</button>`
+          `<button class="tag-shift" data-sidx="${i}">Move: ${this._escapeHtml(sn.hand_shift.label)}</button>`
         ).join("")}</div>`;
         shBox.querySelectorAll(".tag-shift").forEach(btn => {
           btn.addEventListener("click", () => {

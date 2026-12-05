@@ -35,6 +35,7 @@
     blackKey: "#181b20",
     midCAccent: "#e09a18",
     releaseOutline: "#ff9b54",
+    rollMark: "#e58cff",
   };
 
   function roundRectPath(ctx, x, y, w, h, r) {
@@ -398,6 +399,7 @@
       this.noteHitRegions = [];
       this.shiftHitRegions = [];
       const occupiedBoxes = [];
+      const wideChordTags = [];
       const boxOverlaps = (x1, y1, x2, y2) => {
         for (const [ox1, oy1, ox2, oy2] of occupiedBoxes) {
           if (!(x2 < ox1 || x1 > ox2 || y2 < oy1 || y1 > oy2)) return true;
@@ -453,6 +455,20 @@
         ctx.lineWidth = isSelected ? 2.5 : (isCurrentPress ? 2 : 1);
         ctx.strokeStyle = isSelected ? "#ffffff" : (isCurrentPress ? "#fff5cc" : (isLH ? COLORS.lhDark : COLORS.rhDark));
         ctx.stroke();
+
+        // Chord too wide for one hand: dashed orange outline + "roll" tag on its lowest note
+        if (n.chord_too_wide && !isContinuation) {
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = COLORS.rollMark;
+          roundRectPath(ctx, bx - 1.5, clampedTop - 1.5, barW + 3, barH + 3, Math.min(6, barW * 0.25));
+          ctx.stroke();
+          ctx.restore();
+          const isLowest = !inView.some(o => o !== n && o.chord_too_wide && o.hand === n.hand &&
+            Math.abs(o.start_sec - n.start_sec) <= 0.015 && o.midi < n.midi);
+          if (isLowest) wideChordTags.push({ bx, barW, yBot: drawBot });
+        }
 
         // Small status dot for user_edited / teacher_verified notes in edit mode
         if (state.editMode && (n.fingering_status === "user_edited" || n.fingering_status === "teacher_verified")) {
@@ -537,6 +553,23 @@
           occupiedBoxes.push([tx, ty, tx + tagW, ty + tagH]);
         }
         if (leadInNote) ctx.globalAlpha = 1;
+      }
+
+      // 4b. "roll" tags for chords too wide for one hand
+      for (const t of wideChordTags) {
+        ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
+        const tw = 34, th = 15;
+        const ty = Math.max(2, Math.min(strikeY - th - 2, t.yBot - th - 2));
+        let tx = t.bx - tw - 4;
+        if (tx < 4 || boxOverlaps(tx, ty, tx + tw, ty + th)) tx = t.bx + t.barW + 4;
+        roundRectPath(ctx, tx, ty, tw, th, 4);
+        ctx.fillStyle = COLORS.rollMark;
+        ctx.fill();
+        ctx.fillStyle = "#1a1005";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("roll", tx + tw / 2, ty + th / 2 + 0.5);
+        occupiedBoxes.push([tx, ty, tx + tw, ty + th]);
       }
 
       // 5. Yellow hand-position shift badges (drawn above bars so always crisp and tappable)

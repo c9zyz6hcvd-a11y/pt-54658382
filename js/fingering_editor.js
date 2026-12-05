@@ -49,12 +49,15 @@
       const sh = note.hand_shift;
       const body = this.modalEl.querySelector("#shift-modal-body");
       const title = this.modalEl.querySelector("#shift-modal-title");
-      title.textContent = `Hand Move: ${sh.label} (${note.hand === "left" ? "Left" : "Right"} Hand, m.${note.measure})`;
+      const handWord = note.hand === "left" ? "left" : "right";
+      const fNames = { 1: "thumb", 2: "index", 3: "middle", 4: "ring", 5: "little" };
+      title.textContent = `Bar ${note.measure}: move your ${handWord} hand`;
+      const line = `Move your ${handWord} hand ${sh.direction === "right" ? "up" : "down"}. ` +
+        `Put finger ${sh.dest_finger} (${fNames[sh.dest_finger] || ""}) on ${sh.dest_pitch}.`;
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       body.innerHTML = `
-        <p style="margin:0 0 10px 0;font-size:13.5px;color:#ffe999;"><strong>${sh.reason}</strong></p>
-        ${renderShiftHandSnapshot(sh.before_hand, "BEFORE (Previous comfortable hand position)", null, null, preferFlats)}
-        ${renderShiftHandSnapshot(sh.after_hand, `AFTER (New position — land Finger ${sh.dest_finger} on ${sh.dest_pitch})`, sh.dest_midi, sh.dest_finger, preferFlats)}
-        <p style="margin:6px 0 0 0;font-size:12px;color:#9aa5b8;">Tip: Lift the whole hand smoothly without stretching your fingers apart. Let finger ${sh.dest_finger} guide the hand onto ${sh.dest_pitch}.</p>
+        <p style="margin:0 0 10px 0;font-size:15px;color:#ffe999;"><strong>${esc(line)}</strong></p>
+        ${renderShiftHandSnapshot(sh.after_hand, `New hand place: finger ${sh.dest_finger} lands on the gold key (${esc(sh.dest_pitch)})`, sh.dest_midi, sh.dest_finger, preferFlats)}
       `;
       this.modalEl.classList.remove("hidden");
     }

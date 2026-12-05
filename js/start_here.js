@@ -127,9 +127,9 @@
         <text x="345" y="81" text-anchor="middle" fill="#0d220d" font-size="11" font-weight="600">A♭4</text>
 
         <!-- Yellow shift badge -->
-        <rect x="372" y="66" width="74" height="22" rx="5" fill="#f4c430"/>
-        <text x="409" y="81" text-anchor="middle" fill="#181408" font-size="11" font-weight="800">→ 2→B♭4</text>
-        <text x="454" y="81" fill="#f4d576" font-size="11">Move hand only when shown</text>
+        <rect x="372" y="66" width="86" height="22" rx="5" fill="#f4c430"/>
+        <text x="415" y="81" text-anchor="middle" fill="#181408" font-size="11" font-weight="800">RH → 2 on B♭4</text>
+        <text x="466" y="81" fill="#f4d576" font-size="11">Move hand only when shown</text>
 
         <!-- Aligned bottoms callout -->
         <line x1="115" y1="146" x2="285" y2="146" stroke="#9be580" stroke-width="1.5"/>
@@ -299,7 +299,8 @@
         <p>• <strong>Blue = Left Hand</strong>, <strong>Green = Right Hand</strong>.<br>
            • The <strong>big bold number</strong> inside each bar is your <strong>finger (1–5)</strong>. The smaller label is the <strong>key name (e.g. G4, E♭3)</strong>.<br>
            • Faint vertical lines trace distant notes straight down to their exact key.<br>
-           • When a <strong>yellow arrow badge</strong> appears (like <strong>→ 2→B♭4</strong>), move that hand so the named finger lands on the named key. Tap any yellow badge to see a before-and-after hand diagram.</p>
+           • A <strong>yellow sign</strong> means your fingers cannot reach the next key: lift and move the whole hand. <strong>RH → 2 on B♭4</strong> = move the right hand up (→) and put finger 2 on B♭4. ← means move down. Tap the sign to see the new hand place.<br>
+           • A <strong>purple dashed chord with a "roll" tag</strong> is too wide for one hand. Play its notes quickly from low to high, or leave out a middle note.</p>
       `;
     }
 
